@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="mg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>i-TADI</title>
+    <!-- Manifest file for PWA capabilities -->
+    <link rel="manifest" href="manifest.json" crossOrigin="use-credentials">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .save-post-btn.active, .reaction-btn.active {
+            font-weight: bold;
+            color: #2563eb; /* blue-600 */
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Modal styles */
+        .modal-overlay { transition: opacity 0.3s ease; }
+        .modal-container { transition: transform 0.3s ease; }
+        
+        /* Message status */
+        .message .status-icon { font-size: 0.75rem; margin-left: 8px; }
+
+        /* Full screen overlay for Onboarding */
+        #onboarding-screen {
+            background: linear-gradient(135deg, #3b82f6, #1e40af); /* Blue to Blue gradient */
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+    <!-- Onboarding Screen (Login/Signup/Anonymous) -->
+    <div id="onboarding-screen" class="fixed inset-0 flex items-center justify-center p-4 z-[100]">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md text-center">
+            <div class="text-4xl font-extrabold text-blue-700 mb-2">
+                <i class="fa-solid fa-seedling mr-2"></i>i-TADI
+            </div>
+            <!-- New Slogan -->
+            <p class="text-sm italic text-slate-600 mb-6">"Mahasoa ahy ve tsy hahasoa ny hafa"</p>
+            
+            <h1 class="text-2xl font-bold mb-6 text-slate-800">Tongasoa eto amin'ny i-TADI!</h1>
+            
+            <div id="login-form" class="space-y-4">
+                <input type="tel" placeholder="Laharana finday (03x xx xxx xx)" class="w-full p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="password" placeholder="Tenimiafina (Code)" class="w-full p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button id="login-btn" class="w-full bg-blue-700 text-white font-bold py-3 rounded-lg hover:bg-blue-800 transition">Miditra</button>
+            </div>
+
+            <p class="mt-4 text-sm text-slate-600">
+                Mbola tsy manana kaonty? 
+                <button id="show-signup-btn" class="text-green-700 font-semibold hover:text-green-900">Mamorona kaonty</button>
+            </p>
+            
+        </div>
+    </div>
+    
+    <!-- Offline Indicator -->
+    <div id="offline-indicator" class="hidden fixed top-0 left-0 right-0 bg-slate-600 text-white text-center py-2 z-50">
+        <i class="fa-solid fa-wifi-slash mr-2"></i> Tsy misy aterineto ianao. Miasa amin'ny fomba ivelan'ny aterineto.
+    </div>
+
+    <div id="app" class="flex flex-col md:flex-row h-screen pt-10 md:pt-0 hidden">
+        <!-- Sidebar / Navigation (Desktop) -->
+        <aside class="hidden md:flex flex-col w-64 bg-white border-r border-slate-200 p-4 space-y-4">
+            <div class="text-2xl font-bold text-blue-800">
+                <i class="fa-solid fa-seedling mr-2"></i>i-TADI
+            </div>
+            <nav class="flex flex-col space-y-2">
+                <a href="#" class="nav-link flex items-center p-2 rounded-lg text-slate-700 bg-blue-100 font-semibold" data-page="feed">
+                    <i class="fa-solid fa-house w-6 text-center text-blue-700"></i><span class="ml-3">Vaovao malaza</span>
+                </a>
+                <a href="#" class="nav-link flex items-center p-2 rounded-lg text-slate-700 hover:bg-slate-200" data-page="communities">
+                    <i class="fa-solid fa-users w-6 text-center text-slate-500"></i><span class="ml-3">Vondrona</span>
+                </a>
+                 <a href="#" class="nav-link flex items-center p-2 rounded-lg text-slate-700 hover:bg-slate-200" data-page="ask-me-anything">
+                    <!-- Icone olona misy point d'interrogation -->
+                    <i class="fa-solid fa-circle-question w-6 text-center text-slate-500"></i><span class="ml-3">Fanontaniana</span>
+                </a>
+                <a href="#" class="nav-link flex items-center p-2 rounded-lg text-slate-700 hover:bg-slate-200" data-page="messages">
+                    <!-- Icone valopy -->
+                    <i class="fa-solid fa-envelope w-6 text-center text-slate-500"></i><span class="ml-3">Resaka sy dinika</span>
+                </a>
+            </nav>
+            <div class="mt-auto">
+                 <div class="relative">
+                    <button id="desktop-profile-btn" class="flex items-center p-2 rounded-lg text-slate-700 hover:bg-slate-200 w-full text-left">
+                        <img id="desktop-profile-avatar" src="https://placehold.co/40x40/a0aec0/ffffff?text=U" alt="User Avatar" class="w-8 h-8 rounded-full">
+                        <span class="ml-3 font-semibold">Kaontiko</span>
+                    </button>
+                    <!-- Desktop Profile Dropdown -->
+                     <div id="desktop-profile-menu" class="absolute bottom-full left-0 mb-2 w-48 bg-white border border-slate-200 rounded-lg shadow-xl hidden z-40">
+                        <a href="#" class="block px-4 py-2 text-slate-700 hover:bg-slate-100 rounded-t-lg" data-action="profile-edit"><i class="fa-solid fa-user-edit mr-2"></i> Fanovana Profil</a>
+                        <a href="#" class="block px-4 py-2 text-red-600 hover:bg-red-50 rounded-b-lg" data-action="logout"><i class="fa-solid fa-sign-out-alt mr-2"></i> Mivoaka</a>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <header class="md:hidden flex items-center justify-between bg-white p-4 border-b">
+                 <div class="text-2xl font-bold text-blue-800">
+                    <i class="fa-solid fa-seedling mr-2"></i>i-TADI
+                </div>
+                 <div class="relative">
+                    <button id="mobile-profile-btn" class="nav-link">
+                        <img id="mobile-profile-avatar" src="https://placehold.co/40x40/a0aec0/ffffff?text=U" alt="User Avatar" class="w-8 h-8 rounded-full">
+                    </button>
+                    <!-- Mobile Profile Dropdown -->
+                     <div id="mobile-profile-menu" class="absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-lg shadow-xl hidden z-40">
+                        <a href="#" class="block px-4 py-2 text-slate-700 hover:bg-slate-100 rounded-t-lg" data-action="profile-edit"><i class="fa-solid fa-user-edit mr-2"></i> Fanovana Profil</a>
+                        <a href="#" class="block px-4 py-2 text-red-600 hover:bg-red-50 rounded-b-lg" data-action="logout"><i class="fa-solid fa-sign-out-alt mr-2"></i> Mivoaka</a>
+                    </div>
+                </div>
+            </header>
+            
+            <div class="hidden md:flex items-center bg-white border-b border-slate-200 p-4">
+                <div class="relative w-full max-w-lg">
+                    <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" placeholder="Karohy lohahevitra, voly, teknika..." class="w-full bg-slate-100 rounded-full py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+
+            <div id="content" class="flex-1 overflow-y-auto p-4 md:p-6">
+                
+                <!-- Page: Feed -->
+                <div id="feed-page" class="page-content space-y-6">
+                    <!-- Filter System -->
+                    <div class="mb-4">
+                        <h2 class="text-lg font-semibold text-slate-700 mb-2">Sivana haingana</h2>
+                        <div id="filter-buttons" class="flex flex-wrap gap-2">
+                            <button class="filter-btn rounded-full py-2 px-4 text-sm font-medium shadow-sm transition bg-blue-100 text-blue-800 font-semibold" data-filter="all"><i class="fa-solid fa-star mr-2"></i>Izy Rehetra</button>
+                            <button class="filter-btn rounded-full py-2 px-4 text-sm font-medium shadow-sm transition bg-white text-slate-700 hover:bg-slate-100" data-filter="rano"><i class="fa-solid fa-water mr-2"></i>Rano</button>
+                            <button class="filter-btn rounded-full py-2 px-4 text-sm font-medium shadow-sm transition bg-white text-slate-700 hover:bg-slate-100" data-filter="tany"><i class="fa-solid fa-mountain-sun mr-2"></i>Tany</button>
+                            <button class="filter-btn rounded-full py-2 px-4 text-sm font-medium shadow-sm transition bg-white text-slate-700 hover:bg-slate-100" data-filter="zezika"><i class="fa-solid fa-leaf mr-2"></i>Zezika</button>
+                        </div>
+                    </div>
+                    <!-- Publication Box -->
+                    <div id="feed-publication-trigger" class="bg-white rounded-xl shadow-sm p-4 cursor-pointer hover:bg-slate-50">
+                        <div class="flex items-center space-x-3">
+                            <img src="https://placehold.co/40x40/a0aec0/ffffff?text=U" alt="User Avatar" class="w-10 h-10 rounded-full">
+                            <div class="flex-1 bg-slate-100 rounded-full p-3 text-slate-500"> Inona no vaovao? </div>
+                        </div>
+                        <hr class="my-3">
+                        <div class="flex justify-around">
+                            <button class="flex items-center space-x-2 text-slate-600 hover:bg-slate-100 p-2 rounded-lg"> <i class="fa-solid fa-video text-red-500"></i><span>Horonantsary</span> </button>
+                            <button class="flex items-center space-x-2 text-slate-600 hover:bg-slate-100 p-2 rounded-lg"> <i class="fa-solid fa-camera text-green-500"></i><span>Sary</span> </button>
+                            <button class="flex items-center space-x-2 text-slate-600 hover:bg-slate-100 p-2 rounded-lg"> <i class="fa-solid fa-microphone text-blue-500"></i><span>Feo</span> </button>
+                        </div>
+                    </div>
+                    
+                    <div id="posts-container" class="space-y-6"></div>
+                </div>
+
+                <!-- Page: Communities -->
+                <div id="communities-page" class="page-content hidden">
+                    <h1 class="text-2xl font-bold mb-4 text-slate-800">Vondrona</h1>
+                    <div class="space-y-4">
+                        <a href="#" class="community-link bg-white p-4 rounded-xl shadow-sm flex items-center space-x-4 hover:bg-slate-50" data-community="Rano sy ny fambolena">
+                            <img src="https://placehold.co/60x60/3b82f6/ffffff?text=RANO" class="w-16 h-16 rounded-lg object-cover" alt="[Sary maneho rano]">
+                            <div>
+                                <h2 class="font-bold text-lg text-blue-800">Rano sy ny fambolena</h2>
+                                <p class="text-slate-600">Fifanakalozana momba ny fitantanana ny rano, fanondrahana, sns.</p>
+                            </div>
+                        </a>
+                        <!-- NEW COMMUNITY 1: Fambolena Vary -->
+                        <a href="#" class="community-link bg-white p-4 rounded-xl shadow-sm flex items-center space-x-4 hover:bg-slate-50" data-community="Fambolena vary">
+                            <img src="https://placehold.co/60x60/10b981/ffffff?text=VARY" class="w-16 h-16 rounded-lg object-cover" alt="[Sary maneho vary]">
+                            <div>
+                                <h2 class="font-bold text-lg text-blue-800">Fambolena vary</h2>
+                                <p class="text-slate-600">Ny teknikam-pambolena, fanomanana ny tanimbary, karazam-bary.</p>
+                            </div>
+                        </a>
+                        <!-- NEW COMMUNITY 2: Fanaraha-maso ny Tany -->
+                        <a href="#" class="community-link bg-white p-4 rounded-xl shadow-sm flex items-center space-x-4 hover:bg-slate-50" data-community="Fanaraha-maso ny tany">
+                            <img src="https://placehold.co/60x60/f59e0b/ffffff?text=TANY" class="w-16 h-16 rounded-lg object-cover" alt="[Sary maneho tany]">
+                            <div>
+                                <h2 class="font-bold text-lg text-blue-800">Fanaraha-maso ny tany</h2>
+                                <p class="text-slate-600">Ny kalitaon'ny tany, zezika, fanaovana compost.</p>
+                            </div>
+                        </a>
+                        <!-- NEW COMMUNITY 3: Fambolena mitsitsy rano (Market Gardening) -->
+                        <a href="#" class="community-link bg-white p-4 rounded-xl shadow-sm flex items-center space-x-4 hover:bg-slate-50" data-community="Fambolena mitsitsy rano">
+                            <img src="https://placehold.co/60x60/0ea5e9/ffffff?text=ANANA" class="w-16 h-16 rounded-lg object-cover" alt="[Sary maneho anana/legumes]">
+                            <div>
+                                <h2 class="font-bold text-lg text-blue-800">Fambolena mitsitsy rano</h2>
+                                <p class="text-slate-600">Teknika ho an'ny fambolena anana (maraîchage) sy ny hafa.</p>
+                            </div>
+                        </a>
+                        <!-- NEW COMMUNITY 4: Fitantanana rano (Madagasikara) -->
+                        <a href="#" class="community-link bg-white p-4 rounded-xl shadow-sm flex items-center space-x-4 hover:bg-slate-50" data-community="Fitantanana rano (Madagasikara)">
+                            <img src="https://placehold.co/60x60/4f46e5/ffffff?text=LOHARANO" class="w-16 h-16 rounded-lg object-cover" alt="[Sary maneho loharano/source]">
+                            <div>
+                                <h2 class="font-bold text-lg text-blue-800">Fitantanana rano (Madagasikara)</h2>
+                                <p class="text-slate-600">LohARANO, tatatra, sy ny fomba fanao eto Madagasikara.</p>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Page: Community Detail -->
+                <div id="community-detail-page" class="page-content hidden">
+                    <button class="nav-link text-blue-700 font-semibold mb-4" data-page="communities"><i class="fa-solid fa-arrow-left mr-2"></i>Miverina amin'ny Vondrona</button>
+                    <h1 id="community-title" class="text-2xl font-bold mb-4 text-slate-800"></h1>
+                    <!-- Publication Box (Community-specific) -->
+                    <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                        <div class="flex items-center space-x-3">
+                            <img src="https://placehold.co/40x40/a0aec0/ffffff?text=U" alt="User Avatar" class="w-10 h-10 rounded-full">
+                            <div class="flex-1 bg-slate-100 rounded-full p-3 text-slate-500 cursor-pointer hover:bg-slate-200"> Inona no vaovao ato amin'ny vondrona? </div>
+                        </div>
+                        <hr class="my-3">
+                        <div class="flex justify-around">
+                            <!-- Fanovana: Vidéo -> Horonantsary -->
+                            <button class="flex items-center space-x-2 text-slate-600 hover:bg-slate-100 p-2 rounded-lg"> <i class="fa-solid fa-video text-red-500"></i><span>Horonantsary</span> </button>
+                            <!-- Fanovana: Photo -> Sary -->
+                            <button class="flex items-center space-x-2 text-slate-600 hover:bg-slate-100 p-2 rounded-lg"> <i class="fa-solid fa-camera text-green-500"></i><span>Sary</span> </button>
+                            <!-- Fanovana: Audio -> Feo -->
+                            <button class="flex items-center space-x-2 text-slate-600 hover:bg-slate-100 p-2 rounded-lg"> <i class="fa-solid fa-microphone text-blue-500"></i><span>Feo</span> </button>
+                        </div>
+                    </div>
+                    <!-- Posts for this community -->
+                    <div id="community-posts-container" class="space-y-6"></div>
+                </div>
+                
+                <!-- Page: Ask Me Anything (Now includes Saved Posts) -->
+                <div id="ask-me-anything-page" class="page-content hidden">
+                    <!-- Part 1: Ask Question Form -->
+                    <h1 class="text-2xl font-bold mb-4 text-slate-800">Fanontaniana</h1>
+                     <p class="text-slate-600 mb-4">Sehatra malalaka hametrahana ny fanontanianao rehetra ho an'ny vondrom-piarahamonina.</p>
+                    <div class="bg-white rounded-xl shadow-sm p-4 mb-6">
+                         <textarea class="w-full p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" rows="4" placeholder="Apetraho eto ny fanontanianao..."></textarea>
+                         <div class="flex justify-end mt-2">
+                             <button class="bg-blue-700 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-800">Alefa</button>
+                         </div>
+                    </div>
+                    
+                    <!-- New Part: Existing Questions -->
+                    <h2 class="text-xl font-bold my-6 text-slate-800">Fanontaniana vao napetraka</h2>
+                    <div class="space-y-4">
+                        <div class="bg-white rounded-xl shadow-sm p-4">
+                            <p class="font-semibold text-slate-800">Ahoana no fanaovana "goutte-à-goutte" @ tanana?</p>
+                            <p class="text-sm text-slate-500">Nataon'i Rivo &middot; 3 ora lasa izay</p>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-4">
+                            <p class="font-semibold text-slate-800">Ny paillage (fampiasana mololo) ve tena mitsitsy rano amin'ny fambolena anana?</p>
+                            <p class="text-sm text-slate-500">Nataon'i Lala &middot; 5 ora lasa izay</p>
+                        </div>
+                         <div class="bg-white rounded-xl shadow-sm p-4">
+                            <p class="font-semibold text-slate-800">Misy teknika hafa hitsitsiana rano ankoatry ny fanondrahana mivantana?</p>
+                            <p class="text-sm text-slate-500">Nataon'i Tovo &middot; 1 andro lasa izay</p>
+                        </div>
+                    </div>
+
+                    <!-- Part 2: Saved Posts -->
+                    <h2 class="text-xl font-bold my-6 text-slate-800">Voatahiry</h2>
+                     <div id="saved-posts-container" class="space-y-6">
+                         <p id="no-saved-posts" class="text-center text-slate-500">Tsy misy famoahana voatahiry. Tsindrio ny <i class="fa-solid fa-bookmark"></i> eo amin'ny famoahana iray mba hitahirizana azy eto.</p>
+                     </div>
+                </div>
+
+                <!-- Page: Profile (Placeholder, functionality handled by dropdown) -->
+                <div id="profile-page" class="page-content hidden">
+                    <h1 class="text-2xl font-bold mb-4 text-slate-800">Fanovana ny mombamomba ny tena</h1>
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        
+                        <div class="space-y-6">
+                            <!-- Profile Picture -->
+                            <div class="flex items-center space-x-4">
+                                <img class="w-20 h-20 rounded-full" src="https://placehold.co/80x80/a0aec0/ffffff?text=U" alt="User Avatar">
+                                <button class="py-2 px-4 border border-slate-300 rounded-lg text-sm font-medium hover:bg-slate-50">Hanova sary</button>
+                            </div>
+
+                            <!-- Cover Photo -->
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Sary fonona (Cover)</label>
+                                <div class="w-full h-32 bg-slate-200 rounded-lg flex items-center justify-center">
+                                    <button class="py-2 px-4 bg-white border border-slate-300 rounded-lg text-sm font-medium hover:bg-slate-50">Handefa sary</button>
+                                </div>
+                            </div>
+
+                            <!-- Full Name -->
+                            <div>
+                                <label for="profile-name" class="block text-sm font-medium text-slate-700">Anarana Feno</label>
+                                <input type="text" id="profile-name" value="Rabe" class="mt-1 w-full p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+
+                            <!-- Location -->
+                            <div>
+                                <label for="profile-location" class="block text-sm font-medium text-slate-700">Toerana</label>
+                                <input type="text" id="profile-location" value="Fianarantsoa" class="mt-1 w-full p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+
+                            <!-- Biography -->
+                            <div>
+                                <label for="profile-bio" class="block text-sm font-medium text-slate-700">Tantara kely momba anao</label>
+                                <textarea id="profile-bio" rows="4" class="mt-1 w-full p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Lazao anay ny momba ny fambolena ataonao...">Mpamboly anana sy voankazo. Mizara ny traikefatro amin'ny fambolena mitsitsy rano sy ny fanaovana compost.</textarea>
+                            </div>
+                            
+                            <!-- Save Button -->
+                            <div class="flex justify-end">
+                                <button class="bg-blue-700 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-800 transition">Hitahiry</button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Page: Messages -->
+                <div id="messages-page" class="page-content hidden">
+                    
+                    <!-- View 1: Conversation List (Visible by default) -->
+                    <div id="conversation-list-container">
+                        <h1 class="text-2xl font-bold mb-4 text-slate-800">Resaka sy dinika</h1>
+                        <div class="space-y-2">
+                            <!-- Example conversation item -->
+                            <a href="#" class="conversation-item flex items-center bg-white p-3 rounded-xl shadow-sm hover:bg-slate-50" data-user-id="1" data-user-name="Soa" data-user-avatar="https://placehold.co/40x40/f87171/ffffff?text=S">
+                                <img src="https://placehold.co/40x40/f87171/ffffff?text=S" alt="Soa" class="w-12 h-12 rounded-full">
+                                <div class="ml-3">
+                                    <p class="font-semibold text-slate-800">Soa</p>
+                                    <p class="text-sm text-slate-500">Salama! Efa nanomboka namboly ve ianao?</p>
+                                </div>
+                            </a>
+                            <!-- Another conversation -->
+                            <a href="#" class="conversation-item flex items-center bg-white p-3 rounded-xl shadow-sm hover:bg-slate-50" data-user-id="2" data-user-name="Bema" data-user-avatar="https://placehold.co/40x40/60a5fa/ffffff?text=B">
+                                <img src="https://placehold.co/40x40/60a5fa/ffffff?text=B" alt="Bema" class="w-12 h-12 rounded-full">
+                                <div class="ml-3">
+                                    <p class="font-semibold text-slate-800">Bema</p>
+                                    <p class="text-sm text-slate-500">Mila fanampiana amin'ny fanondrahana vary aho.</p>
+                                </div>
+                            </a>
+                             <!-- Another conversation -->
+                            <a href="#" class="conversation-item flex items-center bg-white p-3 rounded-xl shadow-sm hover:bg-slate-50" data-user-id="3" data-user-name="Koto" data-user-avatar="https://placehold.co/40x40/c084fc/ffffff?text=K">
+                                <img src="https://placehold.co/40x40/c084fc/ffffff?text=K" alt="Koto" class="w-12 h-12 rounded-full">
+                                <div class="ml-3">
+                                    <p class="font-semibold text-slate-800">Koto</p>
+                                    <p class="text-sm text-slate-500">Inona no zezika tsara indrindra ho an'ny tany fasika?</p>
+                                </div>
+                            </a>
+                             <!-- NEW Conversation 1 -->
+                            <a href="#" class="conversation-item flex items-center bg-white p-3 rounded-xl shadow-sm hover:bg-slate-50" data-user-id="4" data-user-name="Lala" data-user-avatar="https://placehold.co/40x40/a78bfa/ffffff?text=L">
+                                <img src="https://placehold.co/40x40/a78bfa/ffffff?text=L" alt="Lala" class="w-12 h-12 rounded-full">
+                                <div class="ml-3">
+                                    <p class="font-semibold text-slate-800">Lala</p>
+                                    <p class="text-sm text-slate-500">Momba ilay "goutte-à-goutte", ahoana ny fanaovana azy?</p>
+                                </div>
+                            </a>
+                             <!-- NEW Conversation 2 -->
+                            <a href="#" class="conversation-item flex items-center bg-white p-3 rounded-xl shadow-sm hover:bg-slate-50" data-user-id="5" data-user-name="Tovo" data-user-avatar="https://placehold.co/40x40/fbbf24/ffffff?text=T">
+                                <img src="https://placehold.co/40x40/fbbf24/ffffff?text=T" alt="Tovo" class="w-12 h-12 rounded-full">
+                                <div class="ml-3">
+                                    <p class="font-semibold text-slate-800">Tovo</p>
+                                    <p class="text-sm text-slate-500">Hitako ilay lahatsoratra momba ny paillage, tena ilaina...</p>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- View 2: Chat Detail (Hidden by default) -->
+                    <div id="chat-detail-container" class="hidden">
+                        <!-- Header with Back button and User name -->
+                        <div class="flex items-center mb-4">
+                            <button id="back-to-list-btn" class="text-blue-700 p-2 rounded-full hover:bg-slate-200">
+                                <i class="fa-solid fa-arrow-left text-xl"></i>
+                            </button>
+                            <img id="chat-user-avatar" src="" alt="Chat Avatar" class="w-10 h-10 rounded-full ml-2">
+                            <h2 id="chat-user-name" class="text-xl font-bold ml-3 text-slate-800"></h2>
+                        </div>
+                        
+                        <!-- The existing chat window structure -->
+                        <div class="bg-white rounded-xl shadow-sm p-4">
+                            <div class="flex flex-col h-[60vh]">
+                                <div id="chat-window" class="flex-1 overflow-y-auto p-4 bg-slate-50 rounded-lg mb-4 space-y-4">
+                                    <!-- Messages will be dynamically loaded here -->
+                                DRAFT
+</div>
+                                <!-- MODIFIED: Chat input with media buttons -->
+                                <div class="flex items-center space-x-2">
+                                    <input id="message-input" type="text" class="flex-1 p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Soraty eto ny hafatrao...">
+                                    <button class="p-3 text-slate-500 hover:text-blue-600">
+                                        <i class="fa-solid fa-camera text-xl"></i>
+                                    </button>
+                                    <!-- Bouton Vidéo Ajouté -->
+                                    <button class="p-3 text-slate-500 hover:text-blue-600">
+                                        <i class="fa-solid fa-video text-xl"></i>
+                                    </button>
+                                    <button class="p-3 text-slate-500 hover:text-blue-600">
+                                        <i class="fa-solid fa-microphone text-xl"></i>
+                                    </button>
+                                    <button id="send-message-btn" class="bg-blue-700 text-white font-bold py-3 px-5 rounded-lg hover:bg-blue-800">
+                                        <i class="fa-solid fa-paper-plane"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom Navigation (Mobile) -->
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t flex justify-around p-2 z-30">
+            <a href="#" class="nav-link flex flex-col items-center text-blue-700" data-page="feed"> <i class="fa-solid fa-house"></i><span class="text-xs">Vaovao malaza</span> </a>
+            <a href="#" class="nav-link flex flex-col items-center text-slate-500" data-page="communities"> <i class="fa-solid fa-users"></i><span class="text-xs">Vondrona</span> </a>
+            <a href="#" class="nav-link flex flex-col items-center text-slate-500" data-page="messages"> <i class="fa-solid fa-envelope"></i><span class="text-xs">Resaka sy dinika</span> </a>
+            <a href="#" class="nav-link flex flex-col items-center text-slate-500" data-page="ask-me-anything"> <i class="fa-solid fa-circle-question"></i><span class="text-xs">Fanontaniana</span> </a>
+        </nav>
+    </div>
+    
+    <!-- Offline Send Modal -->
+    <div id="offline-send-modal" class="modal-overlay hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="modal-container bg-white rounded-xl shadow-xl w-full max-w-sm p-6 text-center transform scale-95">
+            <i class="fa-solid fa-paper-plane text-blue-500 text-4xl mb-4"></i>
+            <h2 class="text-lg font-bold text-slate-800 mb-2">Hafatra Voatahiry</h2>
+            <p class="text-slate-600">Tsy misy aterineto ianao. Ho lasa ho azy ny hafatrao rehefa miverina ny aterineto.</p>
+            <button id="close-modal-btn" class="mt-6 bg-blue-600 text-white font-bold py-2 px-6 rounded-lg w-full">Eny ary</button>
+        </div>
+    </div>
+    
+    <!-- Generic Modal for Signup (Hidden by default) -->
+    <div id="signup-modal" class="modal-overlay hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-40">
+        <div class="modal-container bg-white rounded-xl shadow-xl w-full max-w-sm p-6 transform scale-95">
+             <h2 class="text-xl font-bold text-slate-800 mb-4 text-center">Mamorona Kaonty Vaovao</h2>
+             <div class="space-y-4">
+                 <input type="text" placeholder="Anarana feno" class="w-full p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                 <input type="tel" placeholder="Laharana finday (03x xx xxx xx)" class="w-full p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                 <input type="password" placeholder="Tenimiafina (Code)" class="w-full p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                 <button id="signup-submit-btn" class="w-full bg-blue-700 text-white font-bold py-3 rounded-lg hover:bg-blue-800 transition">Hisoratra anarana</button>
+             </div>
+             <button id="close-signup-modal" class="mt-4 text-slate-500 text-sm hover:text-slate-800">Hanafoana</button>
+        </div>
+    </div>
+    
+    <!-- New: Create Post Modal -->
+    <div id="create-post-modal" class="modal-overlay hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-40">
+        <div class="modal-container bg-white rounded-xl shadow-xl w-full max-w-lg p-6 transform scale-95">
+             <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-slate-800">Hanoratra lahatsoratra</h2>
+                <button id="close-post-modal" class="text-slate-500 hover:text-slate-800 text-2xl">&times;</button>
+             </div>
+             
+             <div class="space-y-4">
+                <!-- User Info -->
+                <div class="flex items-center space-x-3">
+                    <img src="https://placehold.co/40x40/a0aec0/ffffff?text=U" alt="User Avatar" class="w-10 h-10 rounded-full">
+                    <span class="font-semibold">Rabe (i-anao)</span>
+                </div>
+                
+                <!-- Text Area -->
+                <textarea id="post-content-input" class="w-full p-3 border-0 rounded-lg text-lg focus:outline-none" rows="5" placeholder="Inona no vaovao, Rabe?"></textarea>
+                
+                <!-- Category Selection -->
+                <div>
+                    <h3 class="text-sm font-medium text-slate-600 mb-2">Safidio ny sokajy (Catégorie)</h3>
+                    <div id="post-category-buttons" class="flex flex-wrap gap-2">
+                        <button class="post-category-btn rounded-full py-2 px-4 text-sm font-medium shadow-sm transition bg-white text-slate-700 hover:bg-slate-100" data-category="rano"><i class="fa-solid fa-water mr-2"></i>Rano</button>
+                        <button class="post-category-btn rounded-full py-2 px-4 text-sm font-medium shadow-sm transition bg-white text-slate-700 hover:bg-slate-100" data-category="tany"><i class="fa-solid fa-mountain-sun mr-2"></i>Tany</button>
+                        <button class="post-category-btn rounded-full py-2 px-4 text-sm font-medium shadow-sm transition bg-white text-slate-700 hover:bg-slate-100" data-category="zezika"><i class="fa-solid fa-leaf mr-2"></i>Zezika</button>
+                        <button class="post-category-btn rounded-full py-2 px-4 text-sm font-medium shadow-sm transition bg-white text-slate-700 hover:bg-slate-100" data-category="hafa"><i class="fa-solid fa-ellipsis mr-2"></i>Hafa</button>
+                    </div>
+                </div>
+
+                <!-- Add media -->
+                <div class="flex justify-between items-center p-3 border rounded-lg">
+                    <span class="text-slate-600 font-medium">Ampio amin'ny hafatra</span>
+                    <div class="flex space-x-3">
+                        <button class="text-green-500 text-xl hover:text-green-700"><i class="fa-solid fa-camera"></i></button>
+                        <button class="text-red-500 text-xl hover:text-red-700"><i class="fa-solid fa-video"></i></button>
+                        <button class="text-blue-500 text-xl hover:text-blue-700"><i class="fa-solid fa-microphone"></i></button>
+                    </div>
+                </div>
+
+                <!-- Publish Button -->
+                 <button id="publish-post-btn" class="w-full bg-blue-700 text-white font-bold py-3 rounded-lg hover:bg-blue-800 transition">Hamoaka</button>
+             </div>
+        </div>
+    </div>
+
+
+    <script>
+        // Register Service Worker for offline capabilities
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => console.log('Service Worker voasoratra anarana: ', registration.scope))
+                    .catch(err => console.log('Tsy nety ny fisoratana anarana Service Worker: ', err));
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Mock data for posts
+            const mockPosts = [
+                {
+                    id: 5, author: 'Tovo', avatar: 'https://placehold.co/40x40/fbbf24/ffffff?text=T', community: 'Fambolena mitsitsy rano', time: '30 min lasa izay',
+                    content: 'Ny fampiasana "paillage" (mololo na ravinkazo) dia mampihena be ny rano lasa etona. Jereo ity ohatra ity amin\'ny tanim-baravarako.',
+                    image: 'https://source.unsplash.com/600x400/?dry,farming,mulch', // Image changée
+                    category: 'rano',
+                    comments: [
+                        { author: 'Lala', avatar: 'https://placehold.co/32x32/a78bfa/ffffff?text=L', text: 'Tena tsara ity teknika ity! Misaotra Tovo.' },
+                        { author: 'Rivo', avatar: 'https://placehold.co/32x32/22d3ee/ffffff?text=R', text: 'Efa mampiasa an\'io koa aho. Tena mandaitra.' }
+                    ]
+                },
+                {
+                    id: 4, author: 'Rivo', avatar: 'https://placehold.co/40x40/22d3ee/ffffff?text=R', community: 'Fambolena mitsitsy rano', time: '1 ora lasa izay',
+                    content: 'Miarahaba! Mizara teknika "goutte-à-goutte" vita an-trano ho an\'ny fambolena anana (maraîchage) aho. Tena mandaitra amin\'ny tany maina!',
+                    image: 'https://source.unsplash.com/600x400/?drip,irrigation,vegetables', // Image changée
+                    category: 'rano',
+                    comments: [
+                         { author: 'Bema', avatar: 'https://placehold.co/32x32/60a5fa/ffffff?text=B', text: 'Mora atao ve ilay izy? Ahoana ny fitaovana ilaina?' },
+                         // Commentaire ajouté
+                         { author: 'Soa', avatar: 'https://placehold.co/32x32/f87171/ffffff?text=S', text: 'Misaotra mizara Rivo! Tena ilaina @ hain-tany.' }
+                    ]
+                },
+                {
+                    id: 6, author: 'Bema', avatar: 'https://placehold.co/40x40/60a5fa/ffffff?text=B', community: 'Fitantanana rano (Madagasikara)', time: '2 ora lasa izay',
+                    content: 'Vao avy nahavita lavaka fitehirizan-drano (citerne) kely aho. Vonona hiatrika ny hain-tany!',
+                    image: 'https://source.unsplash.com/600x400/?water,cistern,africa', // Image changée
+                    category: 'rano',
+                    comments: [
+                        // Commentaire ajouté
+                        { author: 'Koto', avatar: 'https://placehold.co/32x32/c084fc/ffffff?text=K', text: 'Tsara izany! Ohatrinona ny teti-bidy @ zava-bita ohatr\'izao?' }
+                    ]
+                },
+                {
+                    id: 1, author: 'Soa', avatar: 'https://placehold.co/40x40/f87171/ffffff?text=S', community: 'Rano sy ny fambolena', time: '4 ora lasa izay',
+                    content: 'Salama daholo! Manandrana karazana voatabia "cœur de bœuf" aho. Misy torohevitra hisorohana ny mildiou ve?',
+                    image: 'https://source.unsplash.com/600x400/?tomato,plant,disease', // Image changée
+                    category: 'tany',
+                    comments: [
+                        // Commentaires ajoutés
+                        { author: 'Tovo', avatar: 'https://placehold.co/32x32/fbbf24/ffffff?text=T', text: 'Mila rivotra tsara ny voatabia hisorohana ny mildiou.' },
+                        { author: 'Lala', avatar: 'https://placehold.co/32x32/a78bfa/ffffff?text=L', text: 'Aza tandramana rano be ny raviny.' }
+                    ]
+                },
+                {
+                    id: 2, author: 'Bema', avatar: 'https://placehold.co/40x40/60a5fa/ffffff?text=B', community: 'Fambolena vary', time: '7 ora lasa izay', // Updated community
+                    content: 'Efa vonona ny tanimbary. Inona no fotoana tsara indrindra hambolena vary amin\'izao faritra eto Imerina izao?',
+                    image: null,
+                    category: 'tany',
+                    comments: [
+                        // Commentaire ajouté
+                        { author: 'Rivo', avatar: 'https://placehold.co/32x32/22d3ee/ffffff?text=R', text: 'Miankina @ karazam-bary. Fa amin\'izao fotoanan\'ny ririnina izao dia ny vary "vato" no mety.' }
+                    ]
+                },
+                {
+                    id: 3, author: 'Koto', avatar: 'https://placehold.co/40x40/c084fc/ffffff?text=K', community: 'Fanaraha-maso ny tany', time: '1 andro lasa izay', // Updated community
+                    content: 'Tany fasika be ny ahy. Zezika inona no tena mety hampaharitra ny hamandoana ao aminy?',
+                    image: 'https://source.unsplash.com/600x400/?sandy,soil,agriculture', // Image changée
+                    category: 'zezika',
+                    comments: [
+                        // Commentaire ajouté
+                        { author: 'Soa', avatar: 'https://placehold.co/32x32/f87171/ffffff?text=S', text: 'Ny compost sy ny zezika organika no tena tsara @ tany fasika.' }
+                    ]
+                }
+            ];
+            
+            // Mock data for messages
+            const mockMessages = {
+                '1_Soa': [
+                    { sender: 'Soa', text: 'Salama! Efa nanomboka namboly ve ianao?' },
+                    { sender: 'me', text: 'Eny, efa nanomboka aho tamin\'ny herinandro lasa. Fa somary maina ny andro.' }
+                ],
+                '2_Bema': [
+                    { sender: 'Bema', text: 'Mila fanampiana amin\'ny fanondrahana vary aho.' },
+                    { sender: 'me', text: 'Misy olona mahay manamboatra tatatra ve any aminareo?' },
+                    { sender: 'Bema', text: 'Misaotra betsaka!' }
+                ],
+                '3_Koto': [
+                    { sender: 'Koto', text: 'Inona no zezika tsara indrindra ho an\'ny tany fasika?' }
+                ],
+                '4_Lala': [
+                    { sender: 'Lala', text: 'Momba ilay "goutte-à-goutte", ahoana ny fanaovana azy?' },
+                    { sender: 'me', text: 'Salama Lala. Hitanao ilay lahatsoratr\'i Rivo? Misy sary tsara ao.' }
+                ],
+                '5_Tovo': [
+                    { sender: 'Tovo', text: 'Hitako ilay lahatsoratra momba ny paillage, tena ilaina tokoa.' },
+                    { sender: 'me', text: 'Izaho koa vao hanandrana an\'io @ voly ananako.' },
+                    { sender: 'Tovo', text: 'Mirary soa e!' }
+                ]
+            };
+            
+            const postsContainer = document.getElementById('posts-container');
+            const savedPostsContainer = document.getElementById('saved-posts-container');
+            
+            // Elements for Messages Page
+            const convListContainer = document.getElementById('conversation-list-container');
+            const chatDetailContainer = document.getElementById('chat-detail-container');
+            const chatWindow = document.getElementById('chat-window');
+            const backToListBtn = document.getElementById('back-to-list-btn');
+            const chatUserName = document.getElementById('chat-user-name');
+            const chatUserAvatar = document.getElementById('chat-user-avatar');
+
+            // Profile Dropdowns
+            const desktopProfileBtn = document.getElementById('desktop-profile-btn');
+            const desktopProfileMenu = document.getElementById('desktop-profile-menu');
+            const mobileProfileBtn = document.getElementById('mobile-profile-btn');
+            const mobileProfileMenu = document.getElementById('mobile-profile-menu');
+
+            // Onboarding Elements
+            const onboardingScreen = document.getElementById('onboarding-screen');
+            const loginBtn = document.getElementById('login-btn');
+            const showSignupBtn = document.getElementById('show-signup-btn');
+            const signupModal = document.getElementById('signup-modal');
+            const closeSignupModal = document.getElementById('close-signup-modal');
+            const appMainContainer = document.getElementById('app');
+            
+            // Post Modal Elements
+            const createPostModal = document.getElementById('create-post-modal');
+            const closePostModalBtn = document.getElementById('close-post-modal');
+            const feedPublicationTrigger = document.getElementById('feed-publication-trigger');
+
+            let savedPostIds = JSON.parse(localStorage.getItem('savedPostIds')) || [];
+            let selectedPostCategory = null;
+
+            // --- ONBOARDING LOGIC ---
+            // The app will only start if the user successfully logs in or signs up.
+            function startApp() {
+                onboardingScreen.classList.add('hidden');
+                appMainContainer.classList.remove('hidden');
+                updateOnlineStatus();
+                renderPosts(postsContainer, mockPosts);
+                showPage('feed');
+            }
+
+            loginBtn.addEventListener('click', () => {
+                // In a real app, you'd validate credentials here.
+                startApp();
+            });
+            
+            showSignupBtn.addEventListener('click', () => {
+                signupModal.classList.remove('hidden');
+            });
+            
+            closeSignupModal.addEventListener('click', () => {
+                signupModal.classList.add('hidden');
+            });
+
+            document.getElementById('signup-submit-btn').addEventListener('click', () => {
+                // In a real app, you'd create the account and then log them in.
+                 signupModal.classList.add('hidden');
+                 startApp();
+            });
+
+            // --- PROFILE DROPDOWN LOGIC ---
+            desktopProfileBtn.addEventListener('click', (e) => {
+                e.stopPropagation(); // Prevent document click from immediately closing it
+                desktopProfileMenu.classList.toggle('hidden');
+            });
+             mobileProfileBtn.addEventListener('click', (e) => {
+                e.stopPropagation(); // Prevent document click from immediately closing it
+                mobileProfileMenu.classList.toggle('hidden');
+            });
+
+            // Close dropdowns if clicking outside or on an action item
+            document.addEventListener('click', (e) => {
+                const actionElement = e.target.closest('[data-action]');
+
+                // Handle menu actions (Logout, Profile Edit)
+                if (actionElement) {
+                    const action = actionElement.dataset.action;
+                    if (action === 'logout') {
+                        onboardingScreen.classList.remove('hidden');
+                        appMainContainer.classList.add('hidden');
+                        showPage('feed'); // Reset view
+                    } else if (action === 'profile-edit') {
+                        showPage('profile');
+                    }
+                    // Close all menus after an action
+                    desktopProfileMenu.classList.add('hidden');
+                    mobileProfileMenu.classList.add('hidden');
+                }
+                
+                // Close desktop menu if clicking anywhere else
+                if (!desktopProfileMenu.contains(e.target) && !desktopProfileBtn.contains(e.target)) {
+                    desktopProfileMenu.classList.add('hidden');
+                }
+                
+                // Close mobile menu if clicking anywhere else
+                if (!mobileProfileMenu.contains(e.target) && !mobileProfileBtn.contains(e.target)) {
+                    mobileProfileMenu.classList.add('hidden');
+                }
+            });
+
+
+            // --- Helper function for category tag ---
+            function getCategoryTag(category) {
+                switch(category) {
+                    case 'rano':
+                        return `<span class="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-water mr-1"></i>Rano</span>`;
+                    case 'tany':
+                        return `<span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-mountain-sun mr-1"></i>Tany</span>`;
+                    case 'zezika':
+                        return `<span class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-leaf mr-1"></i>Zezika</span>`;
+                    default:
+                        return `<span class="bg-slate-100 text-slate-800 text-xs font-medium px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-ellipsis mr-1"></i>Hafa</span>`;
+                }
+            }
+
+            // --- POST RENDERING & SAVING LOGIC ---
+            function renderPosts(container, postsToRender) {
+                container.innerHTML = '';
+                
+                if (postsToRender.length === 0 && container.id === 'saved-posts-container') {
+                    container.innerHTML = `<p class="text-center text-slate-500">Tsy misy famoahana voatahiry. Tsindrio ny <i class="fa-solid fa-bookmark"></i> eo amin'ny famoahana iray mba hitahirizana azy eto.</p>`;
+                    return;
+                }
+
+                postsToRender.forEach(post => {
+                    const isSaved = savedPostIds.includes(post.id);
+                    const postElement = document.createElement('div');
+                    postElement.className = 'bg-white rounded-xl shadow-sm';
+                    
+                    // --- Generate Comments HTML ---
+                    let commentsHtml = '';
+                    if (post.comments && post.comments.length > 0) {
+                        commentsHtml += '<div class="px-4 pt-4 space-y-3">';
+                        post.comments.forEach(comment => {
+                            commentsHtml += `
+                                <div class="flex items-start space-x-2">
+                                    <img src="${comment.avatar}" alt="${comment.author}" class="w-8 h-8 rounded-full">
+                                    <div class="bg-slate-100 rounded-lg p-3 w-full">
+                                        <p class="font-semibold text-sm text-slate-800">${comment.author}</p>
+                                        <p class="text-sm text-slate-700">${comment.text}</p>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        commentsHtml += '</div>';
+                    }
+                    // --- End Generate Comments HTML ---
+
+                    postElement.innerHTML = `
+                        <div class="p-4 flex justify-between items-start">
+                            <div class="flex items-center">
+                                <img src="${post.avatar}" alt="${post.author}" class="w-10 h-10 rounded-full">
+                                <div class="ml-3">
+                                    <p class="font-semibold text-slate-800">${post.author}</p>
+                                    <p class="text-sm text-slate-500">${post.community} &middot; ${post.time}</p>
+                                </div>
+                            </div>
+                            <button class="save-post-btn text-slate-400 hover:text-blue-600 text-xl ${isSaved ? 'active' : ''}" data-post-id="${post.id}">
+                                <i class="fa-solid fa-bookmark"></i>
+                            </button>
+                        </div>
+                        <div class="px-4 pb-4">
+                            <!-- Category Tag -->
+                            <div class="mb-2">
+                                ${getCategoryTag(post.category)}
+                            </div>
+                            <p class="my-2 text-slate-700">${post.content}</p>
+                        </div>
+                        ${post.image ? `<img src="${post.image}" class="w-full object-cover" alt="[Sary maneho ${post.image.split('?text=')[0]}">` : ''}
+                        <div class="p-4 border-t mt-2">
+                             <div class="flex justify-around mt-2 text-slate-600">
+                                <button class="reaction-btn flex-1 p-2 rounded-lg hover:bg-slate-100"> <i class="fa-solid fa-thumbs-up mr-2"></i> Tiako </button>
+                                <button class="reaction-btn flex-1 p-2 rounded-lg hover:bg-slate-100"> <i class="fa-solid fa-lightbulb mr-2"></i> Mahaliana </button>
+                                <button class="flex-1 p-2 rounded-lg hover:bg-slate-100"> <i class="fa-solid fa-comment mr-2"></i> Haneho hevitra </button>
+                            </div>
+                        </div>
+                        
+                        <!-- NEW: Comment Section -->
+                        ${commentsHtml}
+                        
+                        <!-- NEW: Comment Input Box -->
+                        <div class="p-4 border-t border-slate-100">
+                            <div class="flex items-center space-x-2">
+                                <img src="https://placehold.co/32x32/a0aec0/ffffff?text=U" alt="User Avatar" class="w-8 h-8 rounded-full">
+                                <input type="text" placeholder="Haneho hevitra..." class="flex-1 bg-slate-100 rounded-full py-2 px-4 focus:outline-none focus:ring-1 focus:ring-blue-500">
+                            </div>
+                        </div>`;
+                    container.appendChild(postElement);
+                });
+            }
+
+            document.body.addEventListener('click', (e) => {
+                // Save Button
+                const saveBtn = e.target.closest('.save-post-btn');
+                if (saveBtn) {
+                    const postId = parseInt(saveBtn.dataset.postId, 10);
+                    if (savedPostIds.includes(postId)) {
+                        savedPostIds = savedPostIds.filter(id => id !== postId);
+                        saveBtn.classList.remove('active');
+                    } else {
+                        savedPostIds.push(postId);
+                        saveBtn.classList.add('active');
+                    }
+                    localStorage.setItem('savedPostIds', JSON.stringify(savedPostIds));
+                    
+                    if (document.getElementById('ask-me-anything-page').classList.contains('hidden') === false) {
+                        const savedPosts = mockPosts.filter(p => savedPostIds.includes(p.id));
+                        renderPosts(savedPostsContainer, savedPosts);
+                    }
+                }
+                
+                // Community Link
+                const communityLink = e.target.closest('.community-link');
+                if (communityLink) {
+                    e.preventDefault();
+                    const communityName = communityLink.dataset.community;
+                    showCommunityPage(communityName);
+                }
+                
+                // Conversation Link
+                const conversationItem = e.target.closest('.conversation-item');
+                if (conversationItem) {
+                    e.preventDefault();
+                    const userId = conversationItem.dataset.userId;
+                    const userName = conversationItem.dataset.userName;
+                    const userAvatar = conversationItem.dataset.userAvatar;
+                    openChat(userId, userName, userAvatar);
+                }
+                
+                // Back to Message List Button
+                const backBtn = e.target.closest('#back-to-list-btn');
+                if (backBtn) {
+                    e.preventDefault();
+                    convListContainer.classList.remove('hidden');
+                    chatDetailContainer.classList.add('hidden');
+                }
+                
+                // Filter Button
+                const filterBtn = e.target.closest('.filter-btn');
+                if (filterBtn) {
+                    // Remove active state from all buttons
+                    document.querySelectorAll('#filter-buttons .filter-btn').forEach(btn => {
+                        btn.classList.remove('bg-blue-100', 'text-blue-800', 'font-semibold');
+                        btn.classList.add('bg-white', 'text-slate-700', 'hover:bg-slate-100');
+                    });
+                    // Add active state to clicked button
+                    filterBtn.classList.add('bg-blue-100', 'text-blue-800', 'font-semibold');
+                    filterBtn.classList.remove('bg-white', 'text-slate-700', 'hover:bg-slate-100');
+                    
+                    // (In a real app, you'd filter posts here)
+                    // console.log('Filtering by:', filterBtn.dataset.filter);
+                }
+            });
+            
+            // --- CREATE POST MODAL LOGIC ---
+            feedPublicationTrigger.addEventListener('click', () => {
+                createPostModal.classList.remove('hidden');
+            });
+            closePostModalBtn.addEventListener('click', () => {
+                createPostModal.classList.add('hidden');
+            });
+            
+            document.querySelectorAll('.post-category-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Remove active state from all
+                    document.querySelectorAll('.post-category-btn').forEach(b => {
+                        b.classList.remove('bg-blue-100', 'text-blue-800', 'font-semibold');
+                        b.classList.add('bg-white', 'text-slate-700', 'hover:bg-slate-100');
+                    });
+                    // Add active state to clicked
+                    btn.classList.add('bg-blue-100', 'text-blue-800', 'font-semibold');
+                    btn.classList.remove('bg-white', 'text-slate-700', 'hover:bg-slate-100');
+                    selectedPostCategory = btn.dataset.category;
+                });
+            });
+
+
+            // --- MESSAGING LOGIC ---
+            function openChat(userId, userName, userAvatar) {
+                convListContainer.classList.add('hidden');
+                chatDetailContainer.classList.remove('hidden');
+                
+                chatUserName.textContent = userName;
+                chatUserAvatar.src = userAvatar;
+                
+                chatWindow.innerHTML = ''; // Clear previous messages
+                // Use a generic key or one that matches the mock data
+                const messagesKey = `${userId}_${userName}`; 
+                const messages = mockMessages[messagesKey] || [];
+                
+                messages.forEach(msg => {
+                    const messageEl = document.createElement('div');
+                    if (msg.sender === 'me') {
+                        messageEl.className = 'message flex justify-end';
+                        messageEl.innerHTML = `<div class="bg-blue-600 text-white p-3 rounded-lg max-w-xs">${msg.text}</div>`;
+                    } else {
+                        messageEl.className = 'message flex';
+                        messageEl.innerHTML = `<div class="bg-slate-200 text-slate-800 p-3 rounded-lg max-w-xs">${msg.text}</div>`;
+                    }
+                    chatWindow.appendChild(messageEl);
+                });
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+            
+            // Offline Status Handling
+            const offlineIndicator = document.getElementById('offline-indicator');
+            const appContainer = document.getElementById('app');
+            
+            function updateOnlineStatus() {
+                if (navigator.onLine) {
+                    offlineIndicator.classList.add('hidden');
+                    appContainer.classList.remove('pt-10', 'md:pt-0');
+                    appContainer.classList.add('md:pt-0');
+                    sendOutboxMessages();
+                } else {
+                    offlineIndicator.classList.remove('hidden');
+                    appContainer.classList.add('pt-10');
+                }
+            }
+            window.addEventListener('online', updateOnlineStatus);
+            window.addEventListener('offline', updateOnlineStatus);
+
+            // Offline Messaging
+            const sendMessageBtn = document.getElementById('send-message-btn');
+            const messageInput = document.getElementById('message-input');
+            const offlineModal = document.getElementById('offline-send-modal');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+
+            sendMessageBtn.addEventListener('click', () => {
+                const text = messageInput.value.trim();
+                if (!text) return;
+
+                const messageId = `msg_${new Date().getTime()}`;
+                if (navigator.onLine) {
+                    appendMessage(text, 'sent', messageId);
+                } else {
+                    appendMessage(text, 'pending', messageId);
+                    let outbox = JSON.parse(localStorage.getItem('outbox')) || [];
+                    outbox.push({ id: messageId, text: text });
+                    localStorage.setItem('outbox', JSON.stringify(outbox));
+                    offlineModal.classList.remove('hidden');
+                }
+                messageInput.value = '';
+                // Scroll to bottom is handled in appendMessage
+            });
+            
+            function appendMessage(text, status, id) {
+                const statusIcons = {
+                    sent: '<i class="fa-solid fa-check-double text-blue-500"></i>',
+                    pending: '<i class="fa-solid fa-clock text-slate-400"></i>'
+                };
+                const messageEl = document.createElement('div');
+                messageEl.className = 'message flex justify-end';
+                messageEl.id = id;
+                messageEl.innerHTML = `
+                    <div class="flex items-end">
+                        <div class="bg-blue-600 text-white p-3 rounded-lg max-w-xs">${text}</div>
+                        <span class="status-icon">${statusIcons[status]}</span>
+                    </div>`;
+                chatWindow.appendChild(messageEl);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+
+            function sendOutboxMessages() {
+                let outbox = JSON.parse(localStorage.getItem('outbox')) || [];
+                if (outbox.length === 0) return;
+
+                outbox.forEach(msg => {
+                    const msgEl = document.getElementById(msg.id);
+                    if (msgEl) {
+                        msgEl.querySelector('.status-icon').innerHTML = '<i class="fa-solid fa-check-double text-blue-500"></i>';
+                    }
+                });
+                localStorage.removeItem('outbox');
+                console.log('Nalefa ny hafatra rehetra tao anaty boaty fivoahana.');
+            }
+
+            closeModalBtn.addEventListener('click', () => offlineModal.classList.add('hidden'));
+
+            // --- NAVIGATION LOGIC ---
+            const navLinks = document.querySelectorAll('.nav-link');
+            const pages = document.querySelectorAll('.page-content');
+            
+            function showCommunityPage(communityName) {
+                pages.forEach(p => p.classList.add('hidden'));
+                const communityPage = document.getElementById('community-detail-page');
+                communityPage.classList.remove('hidden');
+                
+                document.getElementById('community-title').textContent = communityName;
+                
+                const communityPostsContainer = document.getElementById('community-posts-container');
+                const postsForCommunity = mockPosts.filter(p => p.community === communityName);
+                renderPosts(communityPostsContainer, postsForCommunity);
+                
+                // De-select all main nav links
+                navLinks.forEach(l => {
+                    l.classList.remove('bg-green-100', 'font-semibold', 'text-green-700');
+                    if(l.parentElement.classList.contains('md:hidden')) {
+                        l.classList.add('text-slate-500');
+                        l.classList.remove('text-green-700');
+                    } else {
+                         const icon = l.querySelector('i');
+                         if (icon) icon.classList.remove('text-green-700');
+                    }
+                });
+            }
+            
+            function showPage(pageId) {
+                pages.forEach(p => p.classList.add('hidden'));
+                const currentPage = document.getElementById(pageId + '-page');
+                if (currentPage) currentPage.classList.remove('hidden');
+
+                // Render content for specific pages
+                if (pageId === 'feed') {
+                    renderPosts(postsContainer, mockPosts);
+                } else if (pageId === 'ask-me-anything') {
+                    const savedPosts = mockPosts.filter(p => savedPostIds.includes(p.id));
+                    renderPosts(savedPostsContainer, savedPosts);
+                } else if (pageId === 'messages') {
+                    // Ensure message list is shown, not detail
+                    convListContainer.classList.remove('hidden');
+                    chatDetailContainer.classList.add('hidden');
+                }
+                
+                navLinks.forEach(l => {
+                    l.classList.remove('bg-blue-100', 'font-semibold', 'text-blue-700');
+                    if (l.dataset.page === pageId) {
+                        l.classList.add('bg-blue-100', 'font-semibold');
+                        const icon = l.querySelector('i');
+                        if(l.parentElement.classList.contains('md:hidden')) {
+                           l.classList.add('text-blue-700');
+                        } else if (icon) {
+                           icon.classList.add('text-blue-700');
+                        }
+                    } else {
+                        const icon = l.querySelector('i');
+                        if(l.parentElement.classList.contains('md:hidden')) {
+                            l.classList.remove('text-blue-700');
+                            l.classList.add('text-slate-500');
+                        } else if(icon) {
+                            icon.classList.remove('text-blue-700');
+                        }
+                    }
+                });
+            }
+            
+            navLinks.forEach(link => link.addEventListener('click', (e) => {
+                e.preventDefault();
+                showPage(link.dataset.page);
+            }));
+
+            // Initial Load: Do not call showPage('feed') here. It is called only by startApp() 
+            updateOnlineStatus();
+        });
+    </script>
+</body>
+</html>
